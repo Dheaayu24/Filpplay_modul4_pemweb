@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Media extends Model
@@ -21,12 +22,14 @@ class Media extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'creator_id',
         'title',
         'type',
         'genre',
         'year',
         'episodes',
         'country',
+        'thumbnail',
     ];
 
     /**
@@ -37,9 +40,18 @@ class Media extends Model
     protected function casts(): array
     {
         return [
+            'creator_id' => 'integer',
             'year' => 'integer',
             'episodes' => 'integer',
         ];
+    }
+
+    /**
+     * Creator who published this media item.
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
     }
 
     /**
@@ -48,6 +60,22 @@ class Media extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();
+    }
+
+    /**
+     * Public URL for the media thumbnail stored on the public disk.
+     */
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function (): ?string {
+                if (! $this->thumbnail) {
+                    return null;
+                }
+
+                return asset('storage/' . ltrim($this->thumbnail, '/'));
+            },
+        );
     }
 
     /**

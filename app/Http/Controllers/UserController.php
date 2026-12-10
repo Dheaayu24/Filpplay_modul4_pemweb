@@ -35,6 +35,7 @@ class UserController extends Controller
     {
         $data = $request->validated();
         $data['password'] = $data['password'] ?? 'password';
+        $data['role'] = 'user';
 
         $user = User::create($data);
 

@@ -15,11 +15,25 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(MediaSeeder::class);
 
+        $creator = User::query()->updateOrCreate(
+            ['email' => 'creator@flipplay.test'],
+            [
+                'name' => 'FlipPlay Creator',
+                'password' => 'password',
+                'role' => 'creator',
+            ]
+        );
+
+        Media::query()->whereNull('creator_id')->update([
+            'creator_id' => $creator->id,
+        ]);
+
         $dhea = User::query()->firstOrCreate(
             ['email' => 'dhea@flipplay.test'],
             [
                 'name' => 'Dhea',
                 'password' => 'password',
+                'role' => 'user',
             ]
         );
 
@@ -28,6 +42,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Budi',
                 'password' => 'password',
+                'role' => 'user',
             ]
         );
 
@@ -36,6 +51,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Siti',
                 'password' => 'password',
+                'role' => 'user',
             ]
         );
 

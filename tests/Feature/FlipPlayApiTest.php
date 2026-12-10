@@ -11,6 +11,11 @@ class FlipPlayApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function actingAsToken(User $user): string
+    {
+        return auth('api')->login($user);
+    }
+
     public function test_can_list_all_media_and_filter_by_title(): void
     {
         Media::create([
@@ -63,8 +68,12 @@ class FlipPlayApiTest extends TestCase
 
     public function test_can_create_media_and_validates_empty_or_duplicate_title(): void
     {
+        $creator = User::factory()->creator()->create();
+        $token = $this->actingAsToken($creator);
+        $headers = ['Authorization' => "Bearer {$token}"];
+
         // Happy path: Anime
-        $this->postJson('/api/media', [
+        $this->withHeaders($headers)->postJson('/api/media', [
             'title' => 'Solo Leveling',
             'type' => 'anime',
             'genre' => 'Action',
@@ -74,7 +83,7 @@ class FlipPlayApiTest extends TestCase
             ->assertJsonPath('data.title', 'Solo Leveling');
 
         // Happy path: Drama
-        $this->postJson('/api/media', [
+        $this->withHeaders($headers)->postJson('/api/media', [
             'title' => 'Moving',
             'type' => 'drama',
             'genre' => 'Action',
@@ -85,7 +94,7 @@ class FlipPlayApiTest extends TestCase
             ->assertJsonPath('data.country', 'Korea Selatan');
 
         // Failure path: Empty title -> 422
-        $this->postJson('/api/media', [
+        $this->withHeaders($headers)->postJson('/api/media', [
             'title' => '',
             'type' => 'anime',
             'genre' => 'Action',
@@ -95,7 +104,7 @@ class FlipPlayApiTest extends TestCase
             ->assertJsonValidationErrors(['title']);
 
         // Failure path: Duplicate title -> 422
-        $this->postJson('/api/media', [
+        $this->withHeaders($headers)->postJson('/api/media', [
             'title' => 'Solo Leveling',
             'type' => 'anime',
             'genre' => 'Action',
@@ -105,7 +114,7 @@ class FlipPlayApiTest extends TestCase
             ->assertJsonValidationErrors(['title']);
 
         // Failure path: Drama without country -> 422
-        $this->postJson('/api/media', [
+        $this->withHeaders($headers)->postJson('/api/media', [
             'title' => 'Lovely Runner',
             'type' => 'drama',
             'genre' => 'Romance',
@@ -117,6 +126,10 @@ class FlipPlayApiTest extends TestCase
 
     public function test_can_update_media_partially_and_prevents_duplicate_title(): void
     {
+        $creator = User::factory()->creator()->create();
+        $token = $this->actingAsToken($creator);
+        $headers = ['Authorization' => "Bearer {$token}"];
+
         $mediaA = Media::create([
             'title' => 'Frieren: Beyond Journey End',
             'type' => 'anime',
@@ -134,14 +147,14 @@ class FlipPlayApiTest extends TestCase
         ]);
 
         // Partial update without changing title
-        $this->patchJson("/api/media/{$mediaA->id}", [
+        $this->withHeaders($headers)->patchJson("/api/media/{$mediaA->id}", [
             'episodes' => 30,
         ])->assertStatus(200)
             ->assertJsonPath('data.episodes', 30)
             ->assertJsonPath('data.title', 'Frieren: Beyond Journey End');
 
         // Update with another media's title -> 422
-        $this->patchJson("/api/media/{$mediaB->id}", [
+        $this->withHeaders($headers)->patchJson("/api/media/{$mediaB->id}", [
             'title' => 'Frieren: Beyond Journey End',
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['title']);
@@ -149,6 +162,9 @@ class FlipPlayApiTest extends TestCase
 
     public function test_can_delete_media(): void
     {
+        $creator = User::factory()->creator()->create();
+        $token = $this->actingAsToken($creator);
+
         $media = Media::create([
             'title' => 'Temporary Anime',
             'type' => 'anime',
@@ -157,7 +173,8 @@ class FlipPlayApiTest extends TestCase
             'episodes' => 12,
         ]);
 
-        $this->deleteJson("/api/media/{$media->id}")
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->deleteJson("/api/media/{$media->id}")
             ->assertStatus(200)
             ->assertJsonPath('message', 'Media berhasil dihapus');
 
@@ -167,6 +184,9 @@ class FlipPlayApiTest extends TestCase
     public function test_user_collection_attach_duplicate_conflict_and_detach(): void
     {
         $user = User::factory()->create(['name' => 'Dhea']);
+        $token = $this->actingAsToken($user);
+        $headers = ['Authorization' => "Bearer {$token}"];
+
         $media = Media::create([
             'title' => 'Queen of Tears',
             'type' => 'drama',
@@ -177,37 +197,37 @@ class FlipPlayApiTest extends TestCase
         ]);
 
         // Add media to user collection -> 201
-        $this->postJson("/api/users/{$user->id}/collection", [
+        $this->withHeaders($headers)->postJson("/api/users/{$user->id}/collection", [
             'media_id' => $media->id,
         ])->assertStatus(201)
             ->assertJsonPath('message', 'Media berhasil ditambahkan ke koleksi')
             ->assertJsonPath('data.collection.0.id', $media->id);
 
         // Adding the same media again -> 409 Conflict
-        $this->postJson("/api/users/{$user->id}/collection", [
+        $this->withHeaders($headers)->postJson("/api/users/{$user->id}/collection", [
             'media_id' => $media->id,
         ])->assertStatus(409)
             ->assertJsonPath('message', 'Media sudah ada di koleksi');
 
         // Adding non-existent media -> 422
-        $this->postJson("/api/users/{$user->id}/collection", [
+        $this->withHeaders($headers)->postJson("/api/users/{$user->id}/collection", [
             'media_id' => 9999,
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['media_id']);
 
         // Get user's collection
-        $this->getJson("/api/users/{$user->id}/collection")
+        $this->withHeaders($headers)->getJson("/api/users/{$user->id}/collection")
             ->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Queen of Tears');
 
         // Remove media from user's collection -> 200
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withHeaders($headers)->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
             ->assertStatus(200)
             ->assertJsonPath('message', 'Media berhasil dihapus dari koleksi');
 
         // Removing again when not in collection -> 404
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withHeaders($headers)->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
             ->assertStatus(404);
     }
 }
