@@ -84,6 +84,13 @@ class StoreMediaRequest extends FormRequest
                 'string',
                 'max:100',
             ],
+            'thumbnail' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
         ];
     }
 
@@ -108,6 +115,10 @@ class StoreMediaRequest extends FormRequest
             'episodes.integer' => 'Jumlah episode harus berupa angka',
             'episodes.min' => 'Jumlah episode minimal 1',
             'country.required' => 'Negara asal wajib diisi untuk media jenis drama',
+            'thumbnail.file' => 'Thumbnail harus berupa file yang valid',
+            'thumbnail.image' => 'Thumbnail harus berupa gambar',
+            'thumbnail.mimes' => 'Format thumbnail harus JPG, JPEG, PNG, atau WebP',
+            'thumbnail.max' => 'Ukuran thumbnail maksimal 2 MB',
         ];
     }
 }

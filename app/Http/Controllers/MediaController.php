@@ -5,26 +5,23 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
+use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MediaController extends Controller
 {
+    public function __construct(private readonly MediaService $mediaService)
+    {
+    }
+
     /**
      * Display a paginated listing of media, with optional title and type filters.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
-
-        $media = Media::query()
-            ->with('users')
-            ->withCount('users')
-            ->search($request->query('title'))
-            ->filterType($request->query('type'))
-            ->orderBy('id')
-            ->paginate($perPage);
+        $media = $this->mediaService->list($request, ['creator', 'users']);
 
         return MediaResource::collection($media);
     }
@@ -34,12 +31,11 @@ class MediaController extends Controller
      */
     public function store(StoreMediaRequest $request): JsonResponse
     {
-        $data = $request->validated();
-        if (($data['type'] ?? null) === 'anime') {
-            $data['country'] = null;
-        }
-
-        $media = Media::create($data);
+        $media = $this->mediaService->create(
+            $request->validated(),
+            $request->file('thumbnail'),
+            $request->user()?->id
+        );
 
         return (new MediaResource($media))
             ->response()
@@ -51,7 +47,7 @@ class MediaController extends Controller
      */
     public function show(Media $media): MediaResource
     {
-        $media->load('users')->loadCount('users');
+        $media->load(['creator', 'users'])->loadCount('users');
 
         return new MediaResource($media);
     }
@@ -61,15 +57,14 @@ class MediaController extends Controller
      */
     public function update(StoreMediaRequest $request, Media $media): MediaResource
     {
-        $data = $request->validated();
-        if (($data['type'] ?? $media->type) === 'anime') {
-            $data['country'] = null;
-        }
+        $updated = $this->mediaService->update(
+            $media,
+            $request->validated(),
+            $request->file('thumbnail')
+        );
+        $updated->load(['creator', 'users'])->loadCount('users');
 
-        $media->update($data);
-        $media->load('users')->loadCount('users');
-
-        return new MediaResource($media);
+        return new MediaResource($updated);
     }
 
     /**
@@ -77,7 +72,7 @@ class MediaController extends Controller
      */
     public function destroy(Media $media): JsonResponse
     {
-        $media->delete();
+        $this->mediaService->delete($media);
 
         return response()->json([
             'message' => 'Media berhasil dihapus',

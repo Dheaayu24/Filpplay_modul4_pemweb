@@ -17,13 +17,17 @@ class MediaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'creator_id' => $this->creator_id,
             'title' => $this->title,
             'type' => $this->type,
             'genre' => $this->genre,
             'year' => $this->year,
             'episodes' => $this->episodes,
             'country' => $this->country,
+            'thumbnail' => $this->thumbnail,
+            'thumbnail_url' => $this->thumbnail_url,
             'details' => $this->details,
+            'creator' => new UserResource($this->whenLoaded('creator')),
             'users_count' => $this->whenCounted('users'),
             'users' => UserResource::collection($this->whenLoaded('users')),
             'created_at' => $this->created_at?->toISOString(),

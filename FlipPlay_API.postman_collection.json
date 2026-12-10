@@ -1,7 +1,7 @@
 {
 	"info": {
-		"name": "FlipPlay REST API - Modul 4",
-		"description": "Koleksi endpoint Postman untuk menguji REST API FlipPlay (Happy Path & Failure Path).",
+		"name": "FlipPlay REST API - Modul 5",
+		"description": "Koleksi endpoint Postman untuk FlipPlay API Modul 5 (JWT Auth, RBAC, Public Media, User Collection, Creator Studio, File Upload).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -13,11 +13,371 @@
 	],
 	"item": [
 		{
-			"name": "1. Media CRUD",
+			"name": "Authentication",
 			"item": [
 				{
-					"name": "[Happy] GET All Media",
+					"name": "[Happy] POST Register User (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 201 Created', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"const res = pm.response.json();",
+									"if (res.access_token) {",
+									"    pm.environment.set('token', res.access_token);",
+									"    pm.environment.set('userToken', res.access_token);",
+									"}",
+									"if (res.user && res.user.id) {",
+									"    pm.environment.set('userId', res.user.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Rani Putri\",\n    \"email\": \"rani.demo@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] POST Register Duplicate Email (422)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 422 Unprocessable Entity', function () {",
+									"    pm.response.to.have.status(422);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Dhea Duplicate\",\n    \"email\": \"dhea@flipplay.test\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Login User (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 200 OK', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const res = pm.response.json();",
+									"pm.test('Has access_token and role user', function () {",
+									"    pm.expect(res.access_token).to.be.a('string');",
+									"    pm.expect(res.user.role).to.eql('user');",
+									"});",
+									"if (res.access_token) {",
+									"    pm.environment.set('token', res.access_token);",
+									"    pm.environment.set('userToken', res.access_token);",
+									"}",
+									"if (res.user && res.user.id) {",
+									"    pm.environment.set('userId', res.user.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"dhea@flipplay.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Login Creator (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 200 OK', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"const res = pm.response.json();",
+									"pm.test('Has access_token and role creator', function () {",
+									"    pm.expect(res.access_token).to.be.a('string');",
+									"    pm.expect(res.user.role).to.eql('creator');",
+									"});",
+									"if (res.access_token) {",
+									"    pm.environment.set('token', res.access_token);",
+									"    pm.environment.set('creatorToken', res.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"creator@flipplay.test\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] POST Login Wrong Password (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 401 Unauthorized', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"dhea@flipplay.test\",\n    \"password\": \"salahpassword\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] GET Auth Me (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 200 OK', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{token}}", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] GET Auth Me Without Token (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 401 Unauthorized', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] GET Auth Me Invalid Token (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 401 Unauthorized', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "invalid.jwt.token", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Logout (200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 200 OK', function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{token}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/logout",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "logout"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] GET Auth Me After Logout (401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Blacklisted token rejected with 401', function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{token}}", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Public Media",
+			"item": [
+				{
+					"name": "[Happy] GET All Media (200)",
+					"request": {
+						"auth": { "type": "noauth" },
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
@@ -30,8 +390,9 @@
 					}
 				},
 				{
-					"name": "[Happy] GET Search Media by Title",
+					"name": "[Happy] GET Search Media by Title (200)",
 					"request": {
+						"auth": { "type": "noauth" },
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
@@ -47,8 +408,27 @@
 					}
 				},
 				{
-					"name": "[Happy] GET Media Detail + Users",
+					"name": "[Happy] GET Filter Media by Type (200)",
 					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media?type=drama",
+							"host": ["{{baseUrl}}"],
+							"path": ["media"],
+							"query": [
+								{ "key": "type", "value": "drama" }
+							]
+						}
+					}
+				},
+				{
+					"name": "[Happy] GET Media Detail + Users (200)",
+					"request": {
+						"auth": { "type": "noauth" },
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
@@ -63,6 +443,7 @@
 				{
 					"name": "[Failure] GET Media Not Found (404)",
 					"request": {
+						"auth": { "type": "noauth" },
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
@@ -73,105 +454,36 @@
 							"path": ["media", "999"]
 						}
 					}
-				},
-				{
-					"name": "[Happy] POST Create Media (201)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Solo Leveling\",\n    \"type\": \"anime\",\n    \"genre\": \"Action\",\n    \"year\": 2024,\n    \"episodes\": 12\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": ["{{baseUrl}}"],
-							"path": ["media"]
-						}
-					}
-				},
-				{
-					"name": "[Failure] POST Create Media Empty Title (422)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"\",\n    \"type\": \"anime\",\n    \"genre\": \"Action\",\n    \"year\": 2024,\n    \"episodes\": 12\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": ["{{baseUrl}}"],
-							"path": ["media"]
-						}
-					}
-				},
-				{
-					"name": "[Failure] POST Create Media Duplicate Title (422)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Frieren: Beyond Journey End\",\n    \"type\": \"anime\",\n    \"genre\": \"Fantasy\",\n    \"year\": 2023,\n    \"episodes\": 28\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media",
-							"host": ["{{baseUrl}}"],
-							"path": ["media"]
-						}
-					}
-				},
-				{
-					"name": "[Happy] PATCH Update Media (200)",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{ "key": "Accept", "value": "application/json" },
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"episodes\": 29\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/media/1",
-							"host": ["{{baseUrl}}"],
-							"path": ["media", "1"]
-						}
-					}
-				},
-				{
-					"name": "[Happy] DELETE Media (200)",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{ "key": "Accept", "value": "application/json" }
-						],
-						"url": {
-							"raw": "{{baseUrl}}/media/6",
-							"host": ["{{baseUrl}}"],
-							"path": ["media", "6"]
-						}
-					}
 				}
 			]
 		},
 		{
-			"name": "2. Users & Collection (belongsToMany)",
+			"name": "User Collection",
 			"item": [
 				{
-					"name": "[Happy] GET All Users + Collections",
+					"name": "[Failure] GET User Collection Without Token (401)",
 					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users/{{userId}}/collection",
+							"host": ["{{baseUrl}}"],
+							"path": ["users", "{{userId}}", "collection"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] GET All Users + Collections (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
@@ -184,36 +496,54 @@
 					}
 				},
 				{
-					"name": "[Happy] GET User Detail + Collection",
+					"name": "[Happy] GET User Detail + Collection (200)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1",
+							"raw": "{{baseUrl}}/users/{{userId}}",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1"]
+							"path": ["users", "{{userId}}"]
 						}
 					}
 				},
 				{
-					"name": "[Happy] GET User Collection",
+					"name": "[Happy] GET User Collection (200)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "GET",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/{{userId}}/collection",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1", "collection"]
+							"path": ["users", "{{userId}}", "collection"]
 						}
 					}
 				},
 				{
 					"name": "[Happy] POST Add Media to User Collection (201)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "POST",
 						"header": [
 							{ "key": "Accept", "value": "application/json" },
@@ -224,15 +554,21 @@
 							"raw": "{\n    \"media_id\": 4\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/{{userId}}/collection",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1", "collection"]
+							"path": ["users", "{{userId}}", "collection"]
 						}
 					}
 				},
 				{
 					"name": "[Failure] POST Add Duplicate Media to Collection (409)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "POST",
 						"header": [
 							{ "key": "Accept", "value": "application/json" },
@@ -243,37 +579,433 @@
 							"raw": "{\n    \"media_id\": 1\n}"
 						},
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection",
+							"raw": "{{baseUrl}}/users/{{userId}}/collection",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1", "collection"]
+							"path": ["users", "{{userId}}", "collection"]
 						}
 					}
 				},
 				{
 					"name": "[Happy] DELETE Remove Media from User Collection (200)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection/4",
+							"raw": "{{baseUrl}}/users/{{userId}}/collection/4",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1", "collection", "4"]
+							"path": ["users", "{{userId}}", "collection", "4"]
 						}
 					}
 				},
 				{
 					"name": "[Failure] DELETE Media Not in Collection (404)",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{ "key": "Accept", "value": "application/json" }
 						],
 						"url": {
-							"raw": "{{baseUrl}}/users/1/collection/5",
+							"raw": "{{baseUrl}}/users/{{userId}}/collection/5",
 							"host": ["{{baseUrl}}"],
-							"path": ["users", "1", "collection", "5"]
+							"path": ["users", "{{userId}}", "collection", "5"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Creator Studio",
+			"item": [
+				{
+					"name": "[Failure] GET Creator Studio Without Token (401)",
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] GET Creator Studio Invalid Token (401)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "invalid.jwt.token", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] GET Creator Studio as Regular User (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Regular user forbidden with 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] POST Creator Studio Create Content as Regular User (403)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Regular user forbidden with 403', function () {",
+									"    pm.response.to.have.status(403);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{userToken}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Blocked Content\",\n    \"type\": \"anime\",\n    \"genre\": \"Action\",\n    \"year\": 2025,\n    \"episodes\": 12\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] GET Creator Studio List Media (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Creator Studio Create Content + Upload Thumbnail (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Status is 201 Created', function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"const res = pm.response.json();",
+									"if (res.data && res.data.id) {",
+									"    pm.environment.set('creatorMediaId', res.data.id);",
+									"}",
+									"if (res.data && res.data.thumbnail_url) {",
+									"    pm.environment.set('thumbnailUrl', res.data.thumbnail_url);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{ "key": "title", "value": "Solo Leveling: Arise", "type": "text" },
+								{ "key": "type", "value": "anime", "type": "text" },
+								{ "key": "genre", "value": "Action", "type": "text" },
+								{ "key": "year", "value": "2025", "type": "text" },
+								{ "key": "episodes", "value": "12", "type": "text" },
+								{ "key": "thumbnail", "type": "file", "src": "" }
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Failure] POST Creator Studio Validation Error (422)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"\",\n    \"type\": \"drama\",\n    \"genre\": \"Romance\",\n    \"year\": 2024,\n    \"episodes\": 16\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] GET Creator Studio Media Detail (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/{{creatorMediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media", "{{creatorMediaId}}"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Creator Studio Update + Replace Thumbnail (_method=PATCH) (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{ "key": "_method", "value": "PATCH", "type": "text" },
+								{ "key": "episodes", "value": "24", "type": "text" },
+								{ "key": "thumbnail", "type": "file", "src": "" }
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/{{creatorMediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media", "{{creatorMediaId}}"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] PATCH Creator Studio Update Metadata JSON (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"episodes\": 25\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/{{creatorMediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media", "{{creatorMediaId}}"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] DELETE Creator Studio Delete Content + Thumbnail (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/creator/media/{{creatorMediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["creator", "media", "{{creatorMediaId}}"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] POST Modul 4 Create Media Compatibility (201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.data && res.data.id) {",
+									"    pm.environment.set('modul4MediaId', res.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Blue Lock\",\n    \"type\": \"anime\",\n    \"genre\": \"Sports\",\n    \"year\": 2022,\n    \"episodes\": 24\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media",
+							"host": ["{{baseUrl}}"],
+							"path": ["media"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] PATCH Modul 4 Update Media Compatibility (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "PATCH",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"episodes\": 38\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/media/{{modul4MediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["media", "{{modul4MediaId}}"]
+						}
+					}
+				},
+				{
+					"name": "[Happy] DELETE Modul 4 Delete Media Compatibility (200)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{ "key": "token", "value": "{{creatorToken}}", "type": "string" }
+							]
+						},
+						"method": "DELETE",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{baseUrl}}/media/{{modul4MediaId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["media", "{{modul4MediaId}}"]
 						}
 					}
 				}
